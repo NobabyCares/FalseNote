@@ -1,0 +1,62 @@
+/// 执行 Myers 差异算法（仅展示正向寻路过程）
+pub fn myers_forward_search<T: PartialEq>(old: &[T], new: &[T]) {
+    let n = old.len();
+    let m = new.len();
+    
+    // 极端边界处理
+    if n == 0 && m == 0 { println!("两个序列都为空，无需操作"); return; }
+    if n == 0 { println!("旧序列为空，需要 {} 次插入", m); return; }
+    if m == 0 { println!("新序列为空，需要 {} 次删除", n); return; }
+
+    let max_d = n + m;
+    let offset = max_d; 
+    let mut v = vec![0; 2 * max_d + 1]; 
+
+    // === 纯正向 BFS 扩散 ===
+    for d in 0..=max_d {
+        
+        for k in (-(d as i32)..=d as i32).step_by(2) {
+            let idx = (k + offset as i32) as usize;
+            
+            // 1. 贪心决策：决定从哪条对角线跳过来
+            let mut x = if k == -(d as i32) || 
+                           (k != d as i32 && v[idx - 1] < v[idx + 1]) {
+                println!("  在对角线 k={} 上，选择向下走一步 (Insert)", k);
+                v[idx + 1]      } else { println!("  在对角线 k={} 上，选择向右走一步 (Delete)", k);
+                v[idx - 1] + 1  
+            };
+            
+            let mut y = (x as i32 - k) as usize;
+            
+            // 2. Myers 的灵魂：免费滑行（Snake）
+            while x < n && y < m && old[x] == new[y] {
+                println!("  ✨ 发现相同元素！触发免费滑行，坐标推进到 ({}, {})", x, y);
+                x += 1;
+                y += 1;
+            }
+            
+            // 3. 记录该对角线的最远 x 坐标
+            v[idx] = x;
+            println!("  🏁 当前步数结束，对角线 k={} 上的最远 x 坐标更新为: {}", k, x);
+            
+            // 4. 到达终点？
+            if x >= n && y >= m {
+                println!("\n🎯 成功抵达终点 ({}, {})！总共消耗了 {} 步编辑距离！", x, y, d);
+                return;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_myers_walkthrough() {
+        // 经典场景：ABC -> AXC
+        let old = vec!['A', 'B', 'C','D'];
+        let new = vec!['A', 'X', 'C'];
+        myers_forward_search(&old, &new);
+    }
+}
